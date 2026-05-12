@@ -1,0 +1,1 @@
+Hint: 試下分開 RGB channel，再睇最尾一個 bit。

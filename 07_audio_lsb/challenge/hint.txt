@@ -1,0 +1,1 @@
+Hint: 留意 sample 最後一個 bit（LSB）。

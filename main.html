@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stego 新手教學 Slides</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #141b33;
+      --text: #e8ecff;
+      --muted: #a9b2d9;
+      --accent: #69e0ff;
+      --accent2: #9dff9a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at top, #1a2450 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 18px 40px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .badge {
+      color: var(--accent2);
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .counter {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .slide {
+      display: none;
+      background: rgba(20, 27, 51, 0.94);
+      border: 1px solid #2f3b67;
+      border-radius: 16px;
+      padding: 24px;
+      min-height: 420px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .slide.active { display: block; }
+    h1, h2 { margin-top: 0; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 24px; color: var(--accent); }
+    p, li { color: #e8ecff; line-height: 1.55; }
+    .muted { color: var(--muted); }
+    code {
+      background: #0f1430;
+      border: 1px solid #28335f;
+      border-radius: 6px;
+      padding: 2px 6px;
+      color: #9ee8ff;
+    }
+    pre {
+      margin: 10px 0 0;
+      background: #0f1430;
+      border: 1px solid #28335f;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      color: #d7ecff;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      border: 1px solid #2c3a68;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #101735;
+    }
+    .card strong { color: #b8f1ff; }
+    .img-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .img-card {
+      border: 1px solid #2c3a68;
+      border-radius: 10px;
+      background: #101735;
+      padding: 8px;
+    }
+    .img-card img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #304174;
+      display: block;
+    }
+    .img-card p {
+      margin: 8px 0 2px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      gap: 8px;
+    }
+    button {
+      border: 1px solid #3d4e89;
+      background: #1b2550;
+      color: #ebf2ff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button:hover { background: #243067; }
+    .keys {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      margin-top: 10px;
+    }
+    a { color: #9ee8ff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="badge">CTF Steganography - 新手一小時教學</div>
+      <div class="counter" id="counter">Slide 1 / 15</div>
+    </div>
+
+    <section class="slide active">
+      <h1>歡迎 👋</h1>
+      <p>今次你會用 8 條 challenge，學最常見嘅 stego 解題流程。目標唔係背工具，而係建立 <strong>偵查思維</strong>。</p>
+      <ul>
+        <li>先做 metadata / file signature 枚舉</li>
+        <li>再決定走 image、audio、LSB 定檔尾附加</li>
+        <li>最後寫可重複嘅 extraction command</li>
+      </ul>
+      <p class="muted">路徑：<code>/home/carson595/Downloads/CTF_streg/stego_5_challenges</code></p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 2 - 你要記住嘅標準流程</h2>
+      <ol>
+        <li><strong>Identify：</strong><code>file</code>、<code>identify</code>、<code>exiftool</code></li>
+        <li><strong>Scan：</strong><code>strings</code>、<code>binwalk</code>、hex look</li>
+        <li><strong>Extract：</strong>carve payload / decode LSB / enhance contrast</li>
+        <li><strong>Verify：</strong>確認 flag 格式完整同可重現</li>
+      </ol>
+      <pre>file target.png
+exiftool -a -u -g1 target.jpg
+binwalk target.png
+strings -n 6 target.file | head</pre>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 3 - LSB 點樣運作（核心概念）</h2>
+      <p>LSB = Least Significant Bit，即每個 byte 最右邊嗰一位。改佢通常對視覺/聽覺影響最細。</p>
+      <pre>原本像素 R = 10010110 (150)
+改 LSB 後   = 10010111 (151)
+差值只係 +1，人眼幾乎唔覺
+
+嵌入規則（image/audio 都常見）:
+new_value = (old_value & 11111110) | bit</pre>
+      <ul>
+        <li><code>& 11111110</code>：先清走最後一個 bit</li>
+        <li><code>| bit</code>：再放入你要嘅 0/1</li>
+        <li>提取就係：<code>bit = value & 1</code></li>
+      </ul>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 4 - LSB 喺圖片點藏資料</h2>
+      <ol>
+        <li>每個 pixel 有 R/G/B 三個 channel（0~255）</li>
+        <li>每個 channel 最尾 bit 可藏 1 個 bit</li>
+        <li>容量估算：<code>width * height * channels / 8</code> bytes</li>
+      </ol>
+      <pre># 512x512 RGB 圖片容量（只用 1-bit/每 channel）
+512 * 512 * 3 / 8 = 98,304 bytes (~96 KB)</pre>
+      <p>所以一張睇落普通嘅圖，其實可以藏唔少文字甚至細檔案。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 5 - LSB 喺音訊點藏資料</h2>
+      <p>WAV PCM 16-bit sample 每一個樣本都可以改最後一 bit：</p>
+      <pre>sample = -1234   # 二進位最後一位可改
+bit = sample & 1 # 提取 LSB
+
+# 寫入 bit
+sample = (sample & ~1) | bit</pre>
+      <ul>
+        <li>44.1kHz 代表每秒 44,100 個 sample</li>
+        <li>如果每 sample 藏 1 bit，容量非常可觀</li>
+        <li>但改得太多位（例如改高位）會產生可聽失真</li>
+      </ul>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 6 - Bit-plane / 偵測觀念</h2>
+      <ul>
+        <li><strong>Bit-plane</strong>：將同一 bit 位置抽出做成黑白圖</li>
+        <li>LSB plane 如果有規律（例如文字輪廓），代表可能藏咗 payload</li>
+        <li>真正比賽要留意：header、長度前綴、加密後 payload</li>
+      </ul>
+      <pre># 常見 payload 結構
+[2 bytes 長度][message bytes]
+
+# 讀取時序
+先讀16 bits長度 -> 再讀 N*8 bits -> bytes decode</pre>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 7 - 參考圖（網上資源）</h2>
+      <div class="img-row">
+        <div class="img-card">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/LeastSignificantBitDemonstration.jpg/330px-LeastSignificantBitDemonstration.jpg" alt="LSB Demonstration" />
+          <p>LSB 改動示意圖（Wikipedia）</p>
+        </div>
+        <div class="img-card">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Barn_grand_tetons_rgb_separation.jpg/250px-Barn_grand_tetons_rgb_separation.jpg" alt="RGB Separation" />
+          <p>RGB 分離示意（Wikipedia）</p>
+        </div>
+        <div class="img-card">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Venn_diagram_rgb.svg/250px-Venn_diagram_rgb.svg.png" alt="RGB Venn" />
+          <p>RGB 加色模型（Wikipedia）</p>
+        </div>
+      </div>
+      <p class="muted">來源：Wikipedia / Wikimedia Commons（公開教學資源）</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 8 - Image 題型地圖（01-05）</h2>
+      <div class="grid">
+        <div class="card"><strong>01 Metadata</strong><br/>flag 喺 EXIF/UserComment</div>
+        <div class="card"><strong>02 PNG Tail</strong><br/>IEND 後附加 ZIP</div>
+        <div class="card"><strong>03 Contrast</strong><br/>低對比文字靠增強顯示</div>
+        <div class="card"><strong>04 Black LSB</strong><br/>全黑圖但 bit 有差異</div>
+        <div class="card"><strong>05 RGB Planes</strong><br/>三個 channel 分段藏字</div>
+      </div>
+      <p class="muted">每題都有 <code>challenge/</code> + <code>WRITEUP.md</code>。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 9 - Metadata 題最常用指令</h2>
+      <pre>cd 01_metadata_whisper/challenge
+file holiday_photo.jpg
+identify holiday_photo.jpg
+exiftool holiday_photo.jpg
+exiftool -a -u -g1 holiday_photo.jpg
+exiftool -ImageDescription -Artist -UserComment holiday_photo.jpg
+strings -n 6 holiday_photo.jpg | grep -i -E \"flag|comment|artist\"</pre>
+      <p>見到可疑欄位就集中打點查，快過盲搵。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 10 - 檔尾附加（PNG/WAV）通用套路</h2>
+      <pre>binwalk final_banner.png
+binwalk -e final_banner.png
+grep -oba $'PK\\x03\\x04' final_banner.png
+dd if=final_banner.png of=carved.zip bs=1 skip=OFFSET status=none
+unzip -l carved.zip</pre>
+      <p>同一套路可以用喺 <strong>02_png_tail_treasure</strong> 同 <strong>06_audio_tail_treasure</strong>。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 11 - Contrast / Visible Trick</h2>
+      <pre>python3 - <<'PY'
+from PIL import Image, ImageEnhance, ImageOps
+img = Image.open('night_scene.png').convert('RGB')
+v = ImageEnhance.Brightness(img).enhance(8.0)
+v = ImageEnhance.Contrast(v).enhance(8.0)
+v.save('revealed.png')
+ImageOps.autocontrast(ImageOps.grayscale(img)).save('auto.png')
+PY</pre>
+      <p>畫面「睇唔到」唔等於數值冇內容，記得做數值增強。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 12 - LSB 思維（Image + Audio）</h2>
+      <ul>
+        <li>Image：讀 pixel channel 最尾 bit（R/G/B）</li>
+        <li>Audio：讀 PCM sample 最尾 bit</li>
+        <li>常見格式：<code>2-byte length + payload</code></li>
+      </ul>
+      <pre># image 黑圖例子
+bit = red & 1
+
+# audio 16-bit sample
+bit = sample & 1</pre>
+      <p>LSB 題重點係 bit 順序、長度前綴同解碼穩定性。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 13 - Audio 題型地圖（06-08）</h2>
+      <div class="grid">
+        <div class="card"><strong>06 Tail</strong><br/>WAV 正常播放但尾部有 ZIP</div>
+        <div class="card"><strong>07 WAV LSB</strong><br/>噪音檔 sample LSB 藏字</div>
+        <div class="card"><strong>08 Morse</strong><br/>短長 beep 解碼成文字</div>
+      </div>
+      <pre>file podcast_intro.wav
+binwalk podcast_intro.wav
+python3 decode_lsb.py
+# Audacity: 睇 beep 長短分 dot/dash</pre>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 14 - 新手常見錯誤</h2>
+      <ul>
+        <li>未枚舉就直接爆破工具</li>
+        <li>只睇圖像畫面，唔睇 metadata / hex / signature</li>
+        <li>LSB 讀 bit 順序反咗，結果亂碼</li>
+        <li>有 offset 但唔做手動 carve 驗證</li>
+      </ul>
+      <p>你要做嘅係「可重現」而唔係「撞中」。</p>
+    </section>
+
+    <section class="slide">
+      <h2>Slide 15 - 練習路線</h2>
+      <ol>
+        <li>先做 01→03 建立檔案偵查感</li>
+        <li>再做 04→05 練 bit-level 提取</li>
+        <li>最後做 06→08 練 audio 思維同工具切換</li>
+      </ol>
+      <p>完成後你可以自行加題：加密 payload、假線索、multi-layer stego。</p>
+      <p class="muted">提示：全部 challenge 都已經放好喺同一路徑，跟住 WRITEUP 練一次，再試盲解一次。</p>
+    </section>
+
+    <div class="controls">
+      <button id="prevBtn">⬅ 上一頁</button>
+      <button id="nextBtn">下一頁 ➡</button>
+    </div>
+    <div class="keys">鍵盤可用 ← / → 切換</div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    let idx = 0;
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      counter.textContent = `Slide ${idx + 1} / ${slides.length}`;
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === slides.length - 1;
+    }
+
+    prevBtn.addEventListener('click', () => { if (idx > 0) idx--; render(); });
+    nextBtn.addEventListener('click', () => { if (idx < slides.length - 1) idx++; render(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' && idx > 0) idx--;
+      if (e.key === 'ArrowRight' && idx < slides.length - 1) idx++;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

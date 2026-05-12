@@ -1,0 +1,1 @@
+stego_8_challenges_participants\n\nThis package is for participants.\nContains challenge files only (no writeups).\nOpen main.html for workshop slides.\n
